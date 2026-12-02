@@ -2,11 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wearble – 戴上之前，先戴戴看</title>
-<meta name="description" content="Wearble 耳掛裝置的網頁 AR 試戴：用手機或電腦鏡頭，把它戴到你的耳朵上。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wearble · AR 試戴</title>
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.js",
@@ -14,298 +11,131 @@
 } }
 </script>
 <style>
-:root{--fg:#f5f5f7;--dim:#a1a1a6;--dim2:#d1d1d6;--line:#1c1c1e;--card:#2c2c2e;--mint:#7fe8c4;
-  --font:Inter,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
-html{scroll-behavior:smooth}
-body{margin:0;background:#000;color:var(--fg);font-family:var(--font);font-weight:300;-webkit-font-smoothing:antialiased}
-a{color:var(--fg)}a:hover{color:#fff}
-p,h1,h2,h3{margin:0}
-.wrap{max-width:1280px;margin:0 auto;padding:140px 32px}
-.kick{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);font-weight:400}
-.h2{font-size:clamp(34px,4vw,52px);font-weight:300;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
-.lead{font-size:17px;line-height:1.75;color:var(--dim)}
-.sec{border-top:1px solid var(--line)}
-.rv{opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
-.rv.in{opacity:1;transform:none}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border:1px solid var(--fg);border-radius:999px;text-decoration:none;font-size:15px;
-  background:none;color:var(--fg);font-family:inherit;font-weight:400;cursor:pointer;transition:background .3s,color .3s}
-.btn:hover{background:var(--fg);color:#000}
-.btn.solid{background:var(--fg);color:#000}.btn.solid:hover{background:#fff}
-.paused *{animation-play-state:paused !important}
+  :root { --fg:#e9eef2; --dim:#8a96a0; --acc:#38e1ff; --panel:rgba(14,17,21,.78); --line:rgba(255,255,255,.09); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#000; color:var(--fg); overflow:hidden;
+    font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; -webkit-tap-highlight-color:transparent; }
+  #stage { position:fixed; inset:0; }
+  #stage.mirror { transform:scaleX(-1); }
+  #stage video, #stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #stage.contain video, #stage.contain canvas { object-fit:contain; }
+  #lmCanvas { pointer-events:none; }
 
-/* header */
-.promo{display:block;text-align:center;padding:11px 20px;font-size:13px;background:var(--fg);color:#000;text-decoration:none;font-weight:400}
-.promo:hover{color:#000}
-header{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-nav{max-width:1280px;margin:0 auto;padding:0 32px;min-height:64px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:19px;font-weight:500;letter-spacing:-.01em}
-.links{display:flex;flex-wrap:wrap;gap:28px;font-size:14px}.links a{text-decoration:none;color:var(--dim2)}.links a:hover{color:#fff}
+  #top { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:10px;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; background:linear-gradient(#000a,#0000); pointer-events:none; }
+  #top .t { font-weight:600; letter-spacing:.04em; }
+  #status { font-size:12px; color:var(--dim); display:flex; align-items:center; gap:6px; }
+  #status i { width:8px; height:8px; border-radius:50%; background:#666; display:inline-block; }
+  #status.ok i { background:#3dff8a; box-shadow:0 0 8px #3dff8a; }
+  #status.warn i { background:#ffb030; }
+  #fps { margin-left:auto; font:12px ui-monospace,Consolas,monospace; color:var(--dim); }
 
-/* hero */
-#top{position:relative;height:820px;overflow:hidden;background:linear-gradient(180deg,#03050a 0%,#0b1418 30%,#34504f 52%,#9aaeab 72%,#dde3e1 100%)}
-#hero3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
-.hero-copy{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:120px 32px 0;pointer-events:none}
-.hero-copy h1{margin-top:22px;font-size:clamp(44px,6.4vw,88px);line-height:1.08;font-weight:300;letter-spacing:-.03em;max-width:640px}
-.hero-copy p.sub{margin-top:24px;font-size:19px;color:#c7c7cc;max-width:440px;line-height:1.6}
-.hero-copy .cta{margin-top:36px;display:flex;flex-wrap:wrap;gap:14px;pointer-events:auto}
-.hero-foot{position:absolute;z-index:2;left:32px;right:32px;bottom:32px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#1d1d1f}
-.hero-foot button{min-height:44px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.15);border-radius:999px;color:#1d1d1f;padding:0 18px;font:inherit;cursor:pointer;backdrop-filter:blur(8px)}
-.hero-foot a{color:#1d1d1f;text-decoration:none;display:flex;align-items:center;gap:8px;min-height:44px}
+  #bar { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 16px);
+    display:flex; gap:10px; }
+  button { font:inherit; color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:999px;
+    padding:10px 16px; cursor:pointer; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  button:hover { border-color:rgba(56,225,255,.5); }
+  button.primary { background:var(--acc); color:#001318; border-color:transparent; font-weight:600; }
 
-/* try-on */
-.try-head{display:flex;flex-wrap:wrap;gap:32px 80px;align-items:flex-end;justify-content:space-between}
-.frame{position:relative;margin-top:56px;aspect-ratio:16/9;border:1px solid var(--card);border-radius:24px;overflow:hidden;background:#0b0b0c}
-.frame img.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;transition:opacity .6s}
-.frame:hover img.poster{opacity:.7}
-.frame .veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
-  background:radial-gradient(circle at 50% 55%,rgba(0,0,0,.15),rgba(0,0,0,.75))}
-.frame .veil p{font-size:15px;color:var(--dim2);max-width:420px;line-height:1.6}
-.frame .veil .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
-.try-notes .close{margin-left:auto;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid #3a3a3c;background:none;color:var(--fg);font:inherit;font-size:13px;cursor:pointer;display:none}
-.try-notes .close:hover{border-color:var(--fg)}
-.frame.live + .try-notes .close{display:block}
-.try-notes{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;font-size:13px;color:var(--dim)}
-.try-notes span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mint);margin-right:8px;vertical-align:2px;box-shadow:0 0 8px var(--mint)}
+  #panel { position:fixed; right:12px; top:calc(env(safe-area-inset-top) + 52px); width:300px; max-height:calc(100% - 140px);
+    overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 14px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); display:none; }
+  #panel.open { display:block; }
+  #panel h3 { margin:12px 0 6px; font-size:12px; font-weight:600; color:var(--dim); letter-spacing:.08em; }
+  #panel h3:first-child { margin-top:0; }
+  .row { display:grid; grid-template-columns:62px 1fr 52px; align-items:center; gap:8px; margin:4px 0; }
+  .row label { color:var(--dim); font-size:13px; }
+  .row output { font:12px ui-monospace,Consolas,monospace; text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg button { flex:1; border:0; border-radius:0; padding:7px 0; background:transparent; backdrop-filter:none; }
+  .seg button.on { background:rgba(56,225,255,.18); color:var(--acc); }
+  .sel { width:100%; font:inherit; color:var(--fg); background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:9px; padding:7px 8px; margin:2px 0 4px; }
+  .sel option { background:#14181d; }
+  .chk { display:flex; align-items:center; gap:8px; margin:6px 0; color:var(--dim); font-size:13px; }
+  .btns { display:flex; gap:8px; margin-top:12px; }
+  .btns button { flex:1; padding:8px; border-radius:9px; }
 
-/* technology (sticky stage) */
-#technology{position:relative;height:640vh}
-.tx-stage{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:minmax(360px,44%) 1fr;align-items:center;overflow:hidden}
-.tx-text{position:relative;z-index:2;background:#000;height:100%;display:flex;align-items:center;padding:0 32px 0 max(32px,calc((100vw - 1280px)/2 + 32px))}
-.tx-ticks{position:absolute;left:max(32px,calc((100vw - 1280px)/2 + 32px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px}
-.tx-ticks i{display:block;width:2px;height:44px;background:#3a3a3c;transition:background .5s}.tx-ticks i.on{background:var(--fg)}
-.tx-copy{padding-left:64px;max-width:560px;transition:opacity .3s,transform .3s}.tx-copy.out{opacity:0;transform:translateY(14px)}
-.tx-kick{font-size:15px;color:var(--dim);font-weight:400}
-.tx-title{margin-top:12px;font-size:clamp(38px,4.4vw,64px);font-weight:300;letter-spacing:-.03em;line-height:1.08}
-.tx-body{margin-top:26px;font-size:clamp(17px,1.4vw,21px);line-height:1.7;color:var(--dim2);font-weight:300}
-.tx-skip{position:absolute;left:max(32px,calc((100vw - 1280px)/2 + 32px));bottom:40px;color:var(--fg);font-size:15px;text-decoration:underline;text-underline-offset:6px}
-.tx-view{position:relative;height:100%;overflow:hidden}
-.tx-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tx-view::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,#000 0,rgba(0,0,0,0) 14%)}
-.tx-hud{position:absolute;right:max(24px,4%);bottom:48px;z-index:1;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--dim);text-align:right;opacity:0;transition:opacity .5s;white-space:pre}
-.tx-hud.on{opacity:1}
-.tx-hud b{color:var(--mint);font-weight:400}
-@media(max-width:820px){.tx-stage{grid-template-columns:1fr;grid-template-rows:52vh 1fr}.tx-view{grid-row:1}.tx-view canvas{top:96px;height:calc(100% - 96px)}.tx-text{grid-row:2;align-items:flex-start;padding-top:8px}
-  .tx-ticks{display:none}.tx-copy{padding-left:0}.tx-skip{bottom:24px}.tx-hud{bottom:16px}}
-
-/* status wave */
-.sw-card{flex:1 1 460px;min-width:0;border:1px solid var(--card);border-radius:24px;padding:32px;display:flex;flex-direction:column;gap:28px;background:#000}
-.sw-pix{display:flex;justify-content:center;gap:18px;padding:18px 0 6px}
-.sw-pix i{width:34px;height:34px;border-radius:50%;background:#0d2a22;border:1px solid #1d3d33}
-#swPlot{display:block;width:100%;height:150px}
-.sw-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--dim)}
-
-/* timeline */
-.tline{position:relative;margin-top:56px;max-width:820px;display:flex;flex-direction:column;gap:8px}
-.tline::before{content:"";position:absolute;left:11px;top:22px;bottom:22px;width:1.5px;background:#48484a}
-.ti{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:22px;align-items:start;padding:16px 0}
-.ti .dot{width:13px;height:13px;margin:7px 0 0 5.5px;border-radius:50%;background:var(--fg);box-shadow:0 0 0 5px #000}
-.ti.best .dot{background:var(--mint);box-shadow:0 0 0 5px #000,0 0 14px var(--mint)}
-.ti .tx{font-size:18px;line-height:1.7;color:var(--dim2)}.ti b{font-weight:500;color:var(--fg)}
-.ti .num{font:500 15px/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--fg);white-space:nowrap}
-.ti.best .num{color:var(--mint)}
-.meter{margin-top:8px;height:3px;border-radius:2px;background:#2c2c2e;overflow:hidden}.meter i{display:block;height:100%;background:var(--fg)}
-.ti.best .meter i{background:var(--mint)}
-
-/* light section */
-#how{background:var(--fg);color:#1d1d1f}
-#how .kick{color:#6e6e73}
-.cards{margin-top:64px;display:flex;flex-wrap:wrap;gap:32px}
-.cards article{flex:1 1 420px;background:#fff;border-radius:24px;overflow:hidden}
-.cards img{display:block;width:100%;height:320px;object-fit:cover}
-.cards .bd{padding:32px;display:flex;flex-direction:column;gap:12px}
-.cards .who{font-size:14px;color:#6e6e73}
-.cards h3{font-size:26px;font-weight:400;letter-spacing:-.01em}
-.cards ol{margin:4px 0 0;padding-left:1.3em;font-size:16px;line-height:1.85;color:#3a3a3c}
-.cards ol b{font-weight:500;color:#1d1d1f}
-
-/* privacy grid */
-.grid3{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:48px}
-.grid3 h3{font-size:21px;font-weight:500}
-.grid3 p{margin-top:12px;font-size:16px;line-height:1.75;color:var(--dim)}
-.big{margin-top:140px;font-size:clamp(32px,4.6vw,64px);font-weight:300;letter-spacing:-.03em;line-height:1.18;max-width:1040px;text-wrap:balance}
-
-footer .wrap{padding:48px 32px;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;font-size:13px;color:var(--dim)}
-footer a{color:var(--dim)}
-@media(max-width:640px){.wrap{padding:96px 22px}nav{padding:10px 22px}.links{gap:18px}#top{height:760px}.hero-copy{padding-top:72px}
-  .frame{aspect-ratio:3/4}.hero-foot span{display:none}}
-@media(prefers-reduced-motion:reduce){.rv,.tx-copy{transition:none}}
+  #gate { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:radial-gradient(circle at 50% 40%, #10202a, #000 70%); text-align:center; padding:24px; }
+  #gate h1 { margin:0; font-size:22px; letter-spacing:.06em; }
+  #gate p { margin:0; color:var(--dim); max-width:420px; }
+  #gate.hide { display:none; }
+  #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--line);
+    padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  #toast.show { opacity:1; }
 </style>
 </head>
 <body>
-<div id="site">
+<div id="stage" class="mirror">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="gl"></canvas>
+  <canvas id="lmCanvas"></canvas>
+</div>
 
-<a class="promo" href="#try">Wearble AR 試戴上線了：打開鏡頭，看它戴在你耳朵上的樣子 →</a>
+<div id="top">
+  <span class="t">Wearble · AR</span>
+  <span id="status"><i></i><span id="statusText">準備中</span></span>
+  <span id="fps"></span>
+</div>
 
-<header>
-<nav>
-<a class="logo" href="#top">
-<svg width="24" height="24" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M40 8a22 22 0 0 1 0 44"/><path d="M40 52c-6 0-9 4-9 4"/><circle cx="24" cy="24" r="2.5" fill="currentColor" stroke="none"/><circle cx="24" cy="32" r="2.5" fill="currentColor" stroke="none" opacity=".6"/><circle cx="24" cy="40" r="2.5" fill="currentColor" stroke="none" opacity=".3"/></svg>Wearble</a>
-<div class="links">
-<a href="#try">試戴</a>
-<a href="#technology">技術</a>
-<a href="#wave">呼吸燈</a>
-<a href="#accuracy">準度</a>
-<a href="#how">使用方式</a>
-<a href="#privacy">隱私</a>
+<div id="bar">
+  <button id="btnShot">拍照</button>
+  <button id="btnCalib">對準耳朵</button>
+  <button id="btnFlip">切換鏡頭</button>
+  <button id="btnPanel">調整</button>
 </div>
-</nav>
-</header>
 
-<section id="top">
-<canvas id="hero3d" role="img" aria-label="Wearble 耳掛裝置，緩慢旋轉，可拖曳轉動"></canvas>
-<div class="hero-copy">
-<p class="kick">Wearble · Status Wave</p>
-<h1>戴上之前，<br>先戴戴看。</h1>
-<p class="sub">打開手機或電腦的鏡頭，Wearble 就會戴到你的耳朵上，跟著你轉頭。不用安裝任何東西。</p>
-<div class="cta"><a class="btn solid" href="#try">開始 AR 試戴</a><a class="btn" href="#technology">看它怎麼運作</a></div>
-</div>
-<div class="hero-foot">
-<button id="motionBtn" type="button">暫停動畫</button>
-<span style="color:#3a3a3c">拖曳可旋轉</span>
-<a href="#intro">往下 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></a>
-</div>
-</section>
+<div id="panel">
+  <h3>配戴</h3>
+  <div class="seg" id="side">
+    <button data-v="L">左耳</button><button data-v="R">右耳</button><button data-v="LR">雙耳</button>
+  </div>
 
-<section id="intro" class="rv wrap" style="display:flex;flex-wrap:wrap;gap:48px 80px">
-<p style="flex:1 1 420px;font-size:clamp(26px,3vw,38px);line-height:1.35;letter-spacing:-.01em;text-wrap:balance">一個掛在耳朵上的小裝置，好不好看，要戴在自己身上才知道。</p>
-<p class="lead" style="flex:1 1 360px">Wearble 是一款 C 形耳掛裝置，外殼是珍珠灰，側面有六顆薄荷綠的指示燈，會像呼吸一樣依序亮起。這個網頁用你的鏡頭即時找到你的臉，推算耳朵的位置，把 1:1 的 Wearble 模型戴上去，轉頭時被頭擋住的部分也會正確地藏起來。</p>
-</section>
+  <h3>位置（公分）— 最快的方法是按下方「對準耳朵」</h3>
+  <div class="row"><label>左右</label><input type="range" id="px" min="-3" max="3" step="0.05"><output></output></div>
+  <div class="row"><label>上下</label><input type="range" id="py" min="-3" max="3" step="0.05"><output></output></div>
+  <div class="row"><label>前後</label><input type="range" id="pz" min="-3" max="3" step="0.05"><output></output></div>
 
-<section id="try" class="sec">
-<div class="wrap rv">
-<div class="try-head">
-<div style="display:flex;flex-direction:column;gap:20px;max-width:640px">
-<p class="kick">Try on</p>
-<h2 class="h2">戴在你的耳朵上看看。</h2>
-</div>
-<p class="lead" style="max-width:420px">按下開啟攝影機，面向鏡頭，再慢慢轉頭。戴的位置不準的話，按畫面下方的「對準耳朵」，側過臉點一下自己耳朵的正中央就好。</p>
-</div>
-<div class="frame" id="tryFrame">
-<img class="poster" src="assets/site/try_poster.jpg" alt="AR 試戴畫面：側臉時 Wearble 戴在左耳上" loading="lazy">
-<div class="veil" id="tryVeil">
-<div class="row">
-<button class="btn solid" type="button" data-src="ar.html?embed=1&autostart=1">開啟攝影機</button>
-<button class="btn" type="button" data-src="ar.html?embed=1&src=test/test_head.mp4&contain&fov=39.6">沒有攝影機？看示範影片</button>
-</div>
-<p>影像只在你的裝置上處理，不會上傳。手機建議用 <a href="ar.html">全螢幕版本 ↗</a></p>
-</div>
-</div>
-<div class="try-notes"><span>電腦和手機都能用</span><span>可切換左耳／右耳／雙耳</span><span>可拍照存成 PNG</span><span>對準設定會記在這個瀏覽器</span><button class="close" id="tryClose" type="button">關閉試戴</button></div>
-</div>
-</section>
+  <h3>角度（度）</h3>
+  <div class="row"><label>俯仰</label><input type="range" id="rx" min="-30" max="30" step="0.5"><output></output></div>
+  <div class="row"><label>左右轉</label><input type="range" id="ry" min="-30" max="30" step="0.5"><output></output></div>
+  <div class="row"><label>傾斜</label><input type="range" id="rz" min="-30" max="30" step="0.5"><output></output></div>
 
-<section id="technology" class="sec">
-<div class="tx-stage">
-<div class="tx-text">
-<div class="tx-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<div class="tx-copy" id="txCopy" aria-live="polite">
-<p class="tx-kick" id="txKick">運作原理</p>
-<h2 class="tx-title" id="txTitle">鏡頭怎麼找到你的耳朵</h2>
-<p class="tx-body" id="txBody">耳朵常常被頭髮蓋住，也很難直接辨識。所以 Wearble AR 不找耳朵，而是先找臉，再從臉推算耳朵。往下捲動看每一步。</p>
-</div>
-<a class="tx-skip" href="#wave">跳過這段 <span aria-hidden="true">↓</span></a>
-</div>
-<div class="tx-view" id="txView">
-<canvas id="txCanvas" role="img" aria-label="頭部模型示意：臉部特徵點、姿態軸、耳朵定位與遮擋"></canvas>
-<div class="tx-hud" id="txHud"></div>
-</div>
-</div>
-</section>
+  <h3>大小與燈光</h3>
+  <div class="row"><label>裝置</label><input type="range" id="size" min="50" max="160" step="1"><output></output></div>
+  <div class="row"><label>燈光</label><input type="range" id="glow" min="0" max="200" step="1"><output></output></div>
 
-<section id="wave" class="sec" style="background:#0a0a0a">
-<div class="wrap rv" style="display:flex;flex-wrap:wrap;gap:64px;align-items:center">
-<div style="flex:1 1 420px;display:flex;flex-direction:column;gap:22px">
-<p class="kick">Status Wave</p>
-<h2 class="h2">六顆燈，一口呼吸。</h2>
-<p class="lead" style="max-width:480px">側面的六顆薄荷綠指示燈依序錯開亮起，四秒一輪，像一道慢慢流過的波。AR 裡的燈光和設計檔用的是同一條公式，你在鏡頭裡看到的節奏，就是實品的節奏。</p>
-</div>
-<div class="sw-card" aria-hidden="true">
-<div class="sw-pix" id="swPix"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<canvas id="swPlot"></canvas>
-<div class="sw-meta"><span>0.16 + 3.2 · (½ + ½cos)<sup>1.55</sup></span><span>24 fps · 4 秒一輪 · 六顆依序錯開</span></div>
-</div>
-</div>
-</section>
+  <h3>遮擋（轉頭時藏在頭後面）</h3>
+  <label class="chk"><input type="checkbox" id="occOn"> 啟用遮擋</label>
+  <div class="row"><label>頭大小</label><input type="range" id="occSize" min="80" max="120" step="1"><output></output></div>
+  <label class="chk"><input type="checkbox" id="occShow"> 顯示遮擋頭（對位用）</label>
+  <label class="chk"><input type="checkbox" id="lmShow"> 顯示臉部偵測點</label>
 
-<section id="accuracy" class="sec">
-<div class="wrap rv">
-<p class="kick">Accuracy</p>
-<h2 class="h2" style="margin-top:16px;max-width:820px">從大概在耳朵附近，到剛好戴在耳朵上。</h2>
-<p style="margin-top:20px;font-size:15px;color:var(--dim)">用已知真實位置的轉頭測試影片，量 AR 戴的位置差了幾個像素（1280×720 畫面，越小越準）。</p>
-<div class="tline">
-<div class="ti rv"><span class="dot"></span><div><p class="tx"><b>弱透視</b>：第一版，把臉當成一張平面去貼合。</p><div class="meter"><i style="width:100%"></i></div></div><span class="num">16.1 px</span></div>
-<div class="ti rv" style="transition-delay:.1s"><span class="dot"></span><div><p class="tx"><b>MediaPipe 原生矩陣</b>：TouchDesigner 外掛的做法，固定假設鏡頭垂直視角 63°。</p><div class="meter"><i style="width:97%"></i></div></div><span class="num">15.6 px</span></div>
-<div class="ti rv" style="transition-delay:.2s"><span class="dot"></span><div><p class="tx"><b>透視解算</b>：依每個臉點的深度還原成 3D 再對齊，用你的鏡頭視角。現在的預設。</p><div class="meter"><i style="width:91%"></i></div></div><span class="num">14.7 px</span></div>
-<div class="ti rv" style="transition-delay:.3s"><span class="dot"></span><div><p class="tx"><b>側臉角度補償</b>：MediaPipe 會把真實的 65° 轉頭估成約 55°，查表補回來，側臉時裝置的朝向更正。</p></div><span class="num">65° ← 55°</span></div>
-<div class="ti best rv" style="transition-delay:.4s"><span class="dot"></span><div><p class="tx"><b>點耳朵對準</b>：每個人耳朵相對臉的位置都不同，常常差到 1 公分以上。側臉點一下耳朵中央，就對上了。</p><div class="meter"><i style="width:6%"></i></div></div><span class="num">46.6 → 1 px</span></div>
-</div>
-</div>
-</section>
+  <h3>追蹤方式</h3>
+  <select id="poseMode" class="sel">
+    <option value="persp">透視解算（最準，預設）</option>
+    <option value="mp">MediaPipe 原生矩陣（TouchDesigner 外掛用的方式）</option>
+    <option value="weak">舊版弱透視</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="yawComp"> 側臉角度補償（MediaPipe 轉頭角度會被低估）</label>
 
-<section id="how" class="sec">
-<div class="wrap rv">
-<p class="kick">How to use</p>
-<h2 class="h2" style="margin-top:16px">電腦或手機，打開就能戴。</h2>
-<div class="cards">
-<article>
-<img src="assets/site/use_desktop.jpg" width="1280" height="664" loading="lazy" alt="轉頭 45 度時，Wearble 仍戴在左耳上" style="object-position:40% 40%">
-<div class="bd">
-<p class="who">在電腦上</p>
-<h3>筆電鏡頭，坐著慢慢轉頭</h3>
-<ol>
-<li>按上方的<b>開啟攝影機</b>，允許使用鏡頭。</li>
-<li>面向鏡頭，等左上角顯示「已偵測到臉」。</li>
-<li>按<b>對準耳朵</b>，轉成側臉，點一下耳朵正中央。</li>
-<li>按<b>拍照</b>存成 PNG；<b>調整</b>可以換耳朵、改大小和燈光。</li>
-</ol>
-</div>
-</article>
-<article>
-<img src="assets/site/use_phone.jpg" width="1280" height="664" loading="lazy" alt="正面時，另一側的 Wearble 被頭遮住" style="object-position:45% 35%">
-<div class="bd">
-<p class="who">在手機上</p>
-<h3>前鏡頭自拍，或請朋友用後鏡頭拍你</h3>
-<ol>
-<li>用 Safari 或 Chrome 打開這個網址，點<b>全螢幕版本</b>。</li>
-<li>允許使用相機；<b>切換鏡頭</b>可以換成後鏡頭。</li>
-<li>手機的鏡頭比較廣，系統已自動把視角設為 75°。</li>
-<li>一樣用<b>對準耳朵</b>點一下，換個角度再點一次更準。</li>
-</ol>
-</div>
-</article>
-</div>
-</div>
-</section>
+  <h3>鏡頭與穩定度</h3>
+  <div class="row"><label>鏡頭視角</label><input type="range" id="fov" min="30" max="100" step="1"><output></output></div>
+  <div class="row"><label>平滑</label><input type="range" id="smooth" min="0" max="100" step="1"><output></output></div>
 
-<section id="privacy" class="sec">
-<div class="wrap rv">
-<p class="kick">Privacy</p>
-<div class="grid3">
-<div><h3>影像不離開你的裝置</h3><p>臉部偵測在瀏覽器裡跑，鏡頭畫面不會上傳到任何伺服器，也不會被儲存。</p></div>
-<div><h3>不用安裝，也不用帳號</h3><p>打開網址就能用。調整過的位置只存在你這個瀏覽器裡，按「重設」就清掉。</p></div>
-<div><h3>用的都是公開的工具</h3><p>臉部偵測是 Google MediaPipe（Apache 2.0），3D 是 Three.js（MIT），原始碼都在 GitHub 上。</p></div>
+  <div class="btns"><button id="btnReset">重設</button><button id="btnCopy">複製參數</button></div>
 </div>
-<p class="big">試戴不該是想像。先戴上，再決定。</p>
-</div>
-</section>
 
-<section class="sec rv">
-<div class="wrap" style="padding-top:120px;padding-bottom:120px;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between">
-<p style="font-size:clamp(28px,3vw,40px);font-weight:300;letter-spacing:-.01em">在你的耳朵上，看見 Wearble。</p>
-<div style="display:flex;flex-wrap:wrap;gap:14px"><a class="btn solid" href="#try">開始試戴</a><a class="btn" href="ar.html">全螢幕開啟 ↗</a></div>
+<div id="gate">
+  <h1>Wearble · AR 試戴</h1>
+  <p>開啟攝影機後，系統會偵測你的臉、推算耳朵位置，把 Wearble 戴上去並跟著頭轉。影像只在這台裝置上處理，不會上傳。</p>
+  <button class="primary" id="btnStart">開啟攝影機</button>
+  <button id="btnDemo">沒有攝影機？看示範影片</button>
+  <p id="gateMsg" style="font-size:12px"></p>
 </div>
-</section>
+<div id="toast"></div>
 
-<footer class="sec">
-<div class="wrap">
-<span>Wearble · AR 試戴</span>
-<a href="https://github.com/marskuan/wearble-ar">原始碼與授權</a>
-<span>© 2026 Wearble</span>
-</div>
-</footer>
-
-</div>
-<script type="module" src="./site.js?v=6"></script>
+<script type="module" src="./app.js?v=2"></script>
 </body>
 </html>

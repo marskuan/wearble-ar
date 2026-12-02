@@ -1,9 +1,6 @@
 # Wearble · AR 試戴
 
-**產品頁：** https://marskuan.github.io/wearble-ar/ （版型參考 ReCall 網站；試戴區可直接在頁面裡開 AR）
-**AR 全螢幕：** https://marskuan.github.io/wearble-ar/ar.html （手機建議用這個；按「開啟攝影機」，沒有攝影機可按「看示範影片」）
-
-檔案：`index.html`＋`site.js` 是產品頁（主視覺 3D、運作原理捲動解說、Status Wave、準度、使用方式）；`ar.html`＋`app.js` 是 AR 本體，嵌入時用 `ar.html?embed=1&autostart=1`。
+**線上試戴：** https://marskuan.github.io/wearble-ar/ （手機、電腦都能開，按「開啟攝影機」；沒有攝影機可按「看示範影片」）
 
 | 轉頭 45° | 側臉 | 轉到另一側（被頭擋住） |
 |---|---|---|
