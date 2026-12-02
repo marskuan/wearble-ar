@@ -546,6 +546,9 @@ async function boot(useCamera) {
 CANON = await (await fetch('./assets/canonical_face.json')).json();
 bindUI();
 requestAnimationFrame(loop);
+$('btnStart').onclick = () => boot(true);
 if (qs.has('src')) boot(false);
-else $('btnStart').onclick = () => boot(true);
-$('btnDemo').onclick = () => { location.search = '?src=test/test_head.mp4&contain&fov=39.6'; };
+else if (qs.has('autostart')) boot(true);      // 首頁嵌入時，按鈕已經按在外層了
+$('btnDemo').onclick = () => { location.search = '?src=test/test_head.mp4&contain&fov=39.6' + (qs.has('embed') ? '&embed=1' : ''); };
+// 單獨開啟時顯示「回首頁」；嵌在首頁裡就不用
+if (!qs.has('embed') && window.top === window) $('homeLink').hidden = false;
