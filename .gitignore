@@ -1,0 +1,7 @@
+# 自簽憑證（含私鑰），絕對不要上傳
+cert/
+# 本機測試產物
+test/check_*.png
+test/test_head_gt.mp4
+test/tmp.jpg
+node_modules/
