@@ -31,17 +31,19 @@ function jacobi4(A) {
 }
 
 // src, dst: 陣列 [[x,y,z],…]；idx：要用的點。回傳 {s, q:[x,y,z,w], t:[x,y,z], rms}
-export function solvePose(src, dst, idx) {
+export function solvePose(src, dst, idx, wts = null) {
   const n = idx.length;
+  let wsum = 0; for (const i of idx) wsum += wts ? wts[i] : 1;
   const ms = [0, 0, 0], md = [0, 0, 0];
-  for (const i of idx) for (let k = 0; k < 3; k++) { ms[k] += src[i][k] / n; md[k] += dst[i][k] / n; }
+  for (const i of idx) { const w = (wts ? wts[i] : 1) / wsum; for (let k = 0; k < 3; k++) { ms[k] += src[i][k] * w; md[k] += dst[i][k] * w; } }
   const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   let ss = 0;
   for (const i of idx) {
+    const w = wts ? wts[i] : 1;
     const a = [src[i][0] - ms[0], src[i][1] - ms[1], src[i][2] - ms[2]];
     const b = [dst[i][0] - md[0], dst[i][1] - md[1], dst[i][2] - md[2]];
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) S[r][c] += a[r] * b[c];
-    ss += a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) S[r][c] += w * a[r] * b[c];
+    ss += w * (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
   }
   const [[Sxx, Sxy, Sxz], [Syx, Syy, Syz], [Szx, Szy, Szz]] = S;
   const N = [
@@ -67,6 +69,32 @@ export function solvePose(src, dst, idx) {
     for (let k = 0; k < 3; k++) { const d = s * p[k] + t[k] - dst[i][k]; err += d * d; }
   }
   return { s, q: [x, y, z, w], t, rms: Math.sqrt(err / n) };
+}
+
+// 透視版：已知焦距 f（像素），把每個臉點依它自己的深度反投影回 3D（公分，OpenCV 座標：x 右、y 下、z 往前），
+// 再做相似轉換；用「臉跟標準臉一樣大」反推距離，迭代幾次收斂（跟 MediaPipe 幾何管線同一個想法）。
+// lm：MediaPipe 正規化臉點；回傳 {s, q, t(cm), rms}，dst = s·R·c + t
+export function solvePosePerspective(src, lm, idx, W, H, f, zScale = 1, wts = null) {
+  const cx = W / 2, cy = H / 2, n = 468;
+  // 1) 弱透視初值：像素/公分
+  const px = new Array(n);
+  for (let i = 0; i < n; i++) px[i] = [lm[i].x * W, lm[i].y * H, lm[i].z * W * zScale];
+  let r = solvePose(src, px, idx, wts);
+  let spx = r.s;                          // 像素 / 公分
+  let mz = 0; for (const i of idx) mz += px[i][2] / idx.length;
+  let Z0 = f / spx;                        // 臉中心到鏡頭的距離（公分）
+  const P = new Array(n);
+  for (let it = 0; it < 4; it++) {
+    for (let i = 0; i < n; i++) {
+      const Z = Z0 + (px[i][2] - mz) / spx;
+      P[i] = [(px[i][0] - cx) * Z / f, (px[i][1] - cy) * Z / f, Z];
+    }
+    r = solvePose(src, P, idx, wts);
+    // 重建出來的臉是標準臉的 r.s 倍 → 假設真臉等於標準臉大小，距離要除以 r.s
+    Z0 /= r.s; spx *= r.s;
+    if (Math.abs(r.s - 1) < 1e-4) break;
+  }
+  return r;
 }
 
 export function quatToMat([x, y, z, w]) {

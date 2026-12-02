@@ -25,9 +25,8 @@ P = dict(
     inner_gap=0.05,    # 裝置內側離頭皮多遠
     occ_shrink=0.25,   # 遮擋頭內縮
     ear_shrink=0.08,   # 耳朵附近只縮一點（耳廓很薄，縮太多就擋不住耳後的裝置）
-    # MediaPipe 臉點→姿態 的系統偏差校正（cm，標準臉座標）。用測試影片的真實相機姿態做最小平方求得，
-    # 18 格可見畫面的重投影誤差 23px → 16px。只套在匯出的 GLB。
-    mp_bias=(-0.42, 0.26, 0.60),
+    # 姿態偏差校正改在網頁執行時套用（app.js 的 BIAS），GLB 保持在 ICP 對位的標準臉座標
+    mp_bias=(0.0, 0.0, 0.0),
     occ_ratio=0.35,    # 遮擋頭減面比例
 )
 PARTS = ["Wearble", "Recessed satin indicator insert"] + [f"Pixel 0{i} · frosted mint" for i in range(1, 7)]

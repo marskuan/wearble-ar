@@ -50,6 +50,8 @@
   .seg { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
   .seg button { flex:1; border:0; border-radius:0; padding:7px 0; background:transparent; backdrop-filter:none; }
   .seg button.on { background:rgba(56,225,255,.18); color:var(--acc); }
+  .sel { width:100%; font:inherit; color:var(--fg); background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:9px; padding:7px 8px; margin:2px 0 4px; }
+  .sel option { background:#14181d; }
   .chk { display:flex; align-items:center; gap:8px; margin:6px 0; color:var(--dim); font-size:13px; }
   .btns { display:flex; gap:8px; margin-top:12px; }
   .btns button { flex:1; padding:8px; border-radius:9px; }
@@ -79,6 +81,7 @@
 
 <div id="bar">
   <button id="btnShot">拍照</button>
+  <button id="btnCalib">對準耳朵</button>
   <button id="btnFlip">切換鏡頭</button>
   <button id="btnPanel">調整</button>
 </div>
@@ -89,7 +92,7 @@
     <button data-v="L">左耳</button><button data-v="R">右耳</button><button data-v="LR">雙耳</button>
   </div>
 
-  <h3>位置（公分）</h3>
+  <h3>位置（公分）— 最快的方法是按下方「對準耳朵」</h3>
   <div class="row"><label>左右</label><input type="range" id="px" min="-3" max="3" step="0.05"><output></output></div>
   <div class="row"><label>上下</label><input type="range" id="py" min="-3" max="3" step="0.05"><output></output></div>
   <div class="row"><label>前後</label><input type="range" id="pz" min="-3" max="3" step="0.05"><output></output></div>
@@ -109,6 +112,14 @@
   <label class="chk"><input type="checkbox" id="occShow"> 顯示遮擋頭（對位用）</label>
   <label class="chk"><input type="checkbox" id="lmShow"> 顯示臉部偵測點</label>
 
+  <h3>追蹤方式</h3>
+  <select id="poseMode" class="sel">
+    <option value="persp">透視解算（最準，預設）</option>
+    <option value="mp">MediaPipe 原生矩陣（TouchDesigner 外掛用的方式）</option>
+    <option value="weak">舊版弱透視</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="yawComp"> 側臉角度補償（MediaPipe 轉頭角度會被低估）</label>
+
   <h3>鏡頭與穩定度</h3>
   <div class="row"><label>鏡頭視角</label><input type="range" id="fov" min="30" max="100" step="1"><output></output></div>
   <div class="row"><label>平滑</label><input type="range" id="smooth" min="0" max="100" step="1"><output></output></div>
@@ -125,6 +136,6 @@
 </div>
 <div id="toast"></div>
 
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=2"></script>
 </body>
 </html>
